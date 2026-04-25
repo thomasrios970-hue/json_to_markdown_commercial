@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://thomasrios970-hue.github.io/json_to_markdown_commercial/sitemap.xml

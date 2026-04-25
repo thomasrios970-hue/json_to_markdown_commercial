@@ -184,7 +184,38 @@ h2 {
     gap: 10px;
 }
 
-.provider-btn,
+.account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.primary-link {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 18px;
+    border-radius: 6px;
+    background: var(--brand);
+    color: #fff;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.login-actions input {
+    width: 132px;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+}
+
+#loginBtn,
+#registerBtn,
 #convertBtn,
 #rechargeBtn,
 #confirmPaymentBtn {
@@ -195,14 +226,16 @@ h2 {
     font-weight: 700;
 }
 
+#registerBtn {
+    border: 1px solid rgba(15, 118, 110, 0.26);
+    background: rgba(15, 118, 110, 0.1);
+    color: var(--brand-strong);
+}
+
 #rechargeBtn {
     min-height: 34px;
     padding: 0 12px;
     font-size: 0.9rem;
-}
-
-.provider-btn.wechat {
-    background: #168447;
 }
 
 .ghost-btn {
@@ -216,7 +249,7 @@ h2 {
 
 .quota-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin: 10px 0 0;
 }
@@ -369,6 +402,134 @@ h2 {
     color: var(--danger);
 }
 
+.muted.error {
+    color: var(--danger);
+}
+
+.auth-page {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+}
+
+.auth-shell {
+    display: grid;
+    width: min(980px, calc(100% - 32px));
+    min-height: 600px;
+    grid-template-columns: 1fr minmax(360px, 0.78fr);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255, 253, 248, 0.9);
+    box-shadow: var(--shadow);
+}
+
+.auth-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 36px;
+    background:
+        linear-gradient(140deg, rgba(15, 118, 110, 0.2), transparent 48%),
+        linear-gradient(320deg, rgba(196, 95, 47, 0.22), transparent 42%),
+        var(--surface-strong);
+}
+
+.auth-brand h1 {
+    margin-bottom: 16px;
+}
+
+.auth-brand p:last-child {
+    max-width: 480px;
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.8;
+}
+
+.back-link {
+    width: fit-content;
+    margin-bottom: auto;
+    color: var(--brand-strong);
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.auth-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 36px;
+    background: rgba(255, 253, 248, 0.95);
+}
+
+.auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 28px;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-strong);
+}
+
+.auth-tabs button {
+    min-height: 38px;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 800;
+}
+
+.auth-tabs button.active {
+    background: #fff;
+    color: var(--brand-strong);
+    box-shadow: 0 6px 16px rgba(43, 33, 22, 0.08);
+}
+
+.auth-card h2 {
+    font-size: 1.55rem;
+}
+
+.auth-form {
+    display: grid;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.auth-form label {
+    color: var(--text);
+    font-weight: 800;
+}
+
+.auth-form input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+}
+
+.auth-form button {
+    min-height: 46px;
+    margin-top: 12px;
+    background: var(--brand);
+    color: #fff;
+    font-weight: 800;
+}
+
+.auth-status {
+    min-height: 24px;
+    margin-top: 16px;
+    color: var(--brand-strong);
+    font-weight: 800;
+}
+
+.auth-status.error {
+    color: var(--danger);
+}
+
 .payment-panel {
     margin-top: 14px;
     border-color: rgba(196, 95, 47, 0.45);
@@ -443,11 +604,15 @@ h2 {
         text-align: center;
     }
 
-    .login-actions {
+    .login-actions,
+    .account-actions {
         justify-content: stretch;
     }
 
+    .login-actions input,
     .login-actions button,
+    .account-actions a,
+    .account-actions button,
     #convertBtn,
     #confirmPaymentBtn {
         width: 100%;
@@ -484,5 +649,19 @@ h2 {
     .recharge-actions input,
     #rechargeBtn {
         width: 100%;
+    }
+
+    .auth-shell {
+        grid-template-columns: 1fr;
+        min-height: auto;
+    }
+
+    .auth-brand,
+    .auth-card {
+        padding: 24px;
+    }
+
+    .auth-brand {
+        min-height: 320px;
     }
 }

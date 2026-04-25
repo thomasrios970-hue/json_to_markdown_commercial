@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const elements = {
         accountState: document.getElementById("accountState"),
         badgeLeft: document.getElementById("badgeLeft"),
-        providerButtons: document.querySelectorAll("[data-provider]"),
+        authLink: document.getElementById("authLink"),
         logoutBtn: document.getElementById("logoutBtn"),
         fileInput: document.getElementById("fileInput"),
         fileHint: document.getElementById("fileHint"),
@@ -21,7 +21,6 @@ document.addEventListener("DOMContentLoaded", () => {
         convertBtn: document.getElementById("convertBtn"),
         freeLeft: document.getElementById("freeLeft"),
         usedCount: document.getElementById("usedCount"),
-        paidCredits: document.getElementById("paidCredits"),
         rechargeCount: document.getElementById("rechargeCount"),
         rechargeAmount: document.getElementById("rechargeAmount"),
         rechargeBtn: document.getElementById("rechargeBtn"),
@@ -36,16 +35,14 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const state = {
-        user: loadStoredUser(),
+        user: APP_CONFIG.apiBaseUrl ? null : loadStoredUser(),
+        quota: null,
         pendingFiles: [],
         pendingPaidCount: 0,
         pendingOrderId: "",
         pendingMode: ""
     };
 
-    elements.providerButtons.forEach((button) => {
-        button.addEventListener("click", () => login(button.dataset.provider));
-    });
     elements.logoutBtn.addEventListener("click", logout);
     elements.fileInput.addEventListener("change", refreshFileHint);
     elements.convertBtn.addEventListener("click", prepareConversion);
@@ -54,39 +51,40 @@ document.addEventListener("DOMContentLoaded", () => {
     elements.confirmPaymentBtn.addEventListener("click", confirmPayment);
 
     refreshRechargeAmount();
-    refreshUi();
-
-    async function login(provider) {
-        if (APP_CONFIG.apiBaseUrl) {
-            const redirect = encodeURIComponent(window.location.href.split("?")[0]);
-            window.location.href = `${trimSlash(APP_CONFIG.apiBaseUrl)}/auth/${provider}?redirect_uri=${redirect}`;
-            return;
-        }
-
-        const idKey = `${STORAGE_PREFIX}:demo-user:${provider}`;
-        let userId = localStorage.getItem(idKey);
-        if (!userId) {
-            userId = `demo-${provider}-${createId()}`;
-            localStorage.setItem(idKey, userId);
-        }
-
-        state.user = {
-            id: userId,
-            provider,
-            name: provider === "wechat" ? "微信用户" : "QQ 用户",
-            demo: true
-        };
-        localStorage.setItem(`${STORAGE_PREFIX}:user`, JSON.stringify(state.user));
-        setStatus("已登录演示账号，可开始转换。");
+    if (APP_CONFIG.apiBaseUrl) {
+        restoreSession();
+    } else {
         refreshUi();
     }
 
-    function logout() {
+    async function restoreSession() {
+        localStorage.removeItem(`${STORAGE_PREFIX}:user`);
+        try {
+            const result = await apiGet("/me");
+            applyLoggedInUser(result.user || result);
+            await refreshQuota();
+        } catch {
+            state.user = null;
+            state.quota = null;
+            refreshUi();
+        }
+    }
+
+    async function logout() {
+        if (APP_CONFIG.apiBaseUrl) {
+            try {
+                await apiPost("/auth/logout", {});
+            } catch {
+                // Local UI should still clear if the session already expired.
+            }
+        }
+
         state.user = null;
+        state.quota = null;
         state.pendingFiles = [];
         localStorage.removeItem(`${STORAGE_PREFIX}:user`);
         hidePayment();
-        setStatus("已退出登录。");
+        setAccountMessage("已退出登录。");
         refreshUi();
     }
 
@@ -109,7 +107,7 @@ document.addEventListener("DOMContentLoaded", () => {
         clearStatus();
 
         if (!state.user) {
-            setStatus("请先使用 QQ 或微信登录。", true);
+            setStatus("请先登录账号。", true);
             return;
         }
 
@@ -132,13 +130,13 @@ document.addEventListener("DOMContentLoaded", () => {
         clearStatus();
 
         if (!state.user) {
-            setStatus("请先使用 QQ 或微信登录。", true);
+            setStatus("请先登录账号。", true);
             return;
         }
 
         const count = readRechargeCount();
         if (!count) {
-            setStatus("请输入有效的充值次数。", true);
+            setStatus("请输入有效的充值数量。", true);
             return;
         }
 
@@ -163,7 +161,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
             }
 
-            consumeQuota(files.length);
+            await consumeQuota(files.length);
             if (converted[0]) {
                 elements.previewFilename.textContent = converted[0].filename;
                 elements.previewContent.textContent = converted[0].markdown;
@@ -187,7 +185,7 @@ document.addEventListener("DOMContentLoaded", () => {
         state.pendingMode = mode;
 
         const amountFen = paidCount * APP_CONFIG.pricePerFileFen;
-        elements.paymentTitle.textContent = mode === "recharge" ? "扫码充值次数" : "扫码解锁本次转换";
+        elements.paymentTitle.textContent = mode === "recharge" ? "扫码充值" : "扫码解锁本次转换";
         elements.paymentAmount.textContent = formatYuan(amountFen);
         elements.paymentCopy.textContent = mode === "recharge"
             ? `本次充值 ${paidCount} 次，充值后会增加到本周剩余次数。`
@@ -218,6 +216,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             elements.confirmPaymentBtn.disabled = true;
+            let verifiedQuota = null;
             if (APP_CONFIG.apiBaseUrl) {
                 const result = await apiPost("/payments/verify", {
                     orderId: state.pendingOrderId,
@@ -227,9 +226,15 @@ document.addEventListener("DOMContentLoaded", () => {
                     setStatus("暂未确认到账，请稍后再试。", true);
                     return;
                 }
+                verifiedQuota = result.quota || null;
             }
 
-            addPaidCredits(state.pendingPaidCount);
+            if (APP_CONFIG.apiBaseUrl && verifiedQuota) {
+                state.quota = verifiedQuota;
+            } else {
+                addPaidCredits(state.pendingPaidCount);
+            }
+
             const files = [...state.pendingFiles];
             const mode = state.pendingMode;
             state.pendingFiles = [];
@@ -254,20 +259,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function refreshUi() {
-        const used = state.user ? getUsedCount() : 0;
+        const used = state.user ? getTotalUsedCount() : 0;
         const left = state.user ? getTotalLeft() : APP_CONFIG.weeklyFreeQuota;
-        const credits = state.user ? getPaidCredits() : 0;
 
-        elements.accountState.textContent = state.user
-            ? `${state.user.name} · ${state.user.demo ? "演示模式" : "已登录"}`
-            : "请先登录后转换";
+        if (state.user) {
+            setAccountMessage(`${state.user.name} · ${state.user.demo ? "本地演示账号" : "已登录"}`);
+        } else if (!elements.accountState.textContent || elements.accountState.textContent.includes("·")) {
+            setAccountMessage("请登录后转换");
+        }
         elements.logoutBtn.hidden = !state.user;
-        elements.providerButtons.forEach((button) => {
-            button.hidden = Boolean(state.user);
-        });
+        elements.authLink.hidden = Boolean(state.user);
         elements.usedCount.textContent = String(used);
         elements.freeLeft.textContent = String(left);
-        elements.paidCredits.textContent = String(credits);
         elements.badgeLeft.textContent = String(left);
         elements.convertBtn.disabled = !state.user || !getSelectedFiles().length;
         elements.rechargeBtn.disabled = !state.user;
@@ -282,6 +285,23 @@ document.addEventListener("DOMContentLoaded", () => {
         elements.status.classList.toggle("error", isError);
     }
 
+    function setAccountMessage(message, isError = false) {
+        elements.accountState.textContent = message;
+        elements.accountState.classList.toggle("error", isError);
+    }
+
+    async function refreshQuota() {
+        if (!APP_CONFIG.apiBaseUrl || !state.user) return;
+
+        try {
+            const result = await apiGet("/quota");
+            state.quota = result.quota;
+            refreshUi();
+        } catch (error) {
+            setStatus(`读取额度失败：${error.message}`, true);
+        }
+    }
+
     function clearStatus() {
         setStatus("");
     }
@@ -292,7 +312,7 @@ document.addEventListener("DOMContentLoaded", () => {
         elements.previewFilename.textContent = file.name;
 
         if (!state.user) {
-            elements.previewContent.textContent = "请先登录，登录后有剩余次数才可预览。";
+            elements.previewContent.textContent = "请先登录账号，登录后有剩余次数才可预览。";
             return;
         }
 
@@ -325,15 +345,35 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.setItem(accountStorageKey(`usage:${getIsoWeekKey()}`), String(value));
     }
 
+    function getTotalUsedCount() {
+        if (APP_CONFIG.apiBaseUrl && state.quota) {
+            return state.quota.usedCount;
+        }
+        return Number(localStorage.getItem(accountStorageKey(`totalUsage:${getIsoWeekKey()}`)) || getUsedCount());
+    }
+
+    function setTotalUsedCount(value) {
+        localStorage.setItem(accountStorageKey(`totalUsage:${getIsoWeekKey()}`), String(value));
+    }
+
     function getFreeLeft() {
+        if (APP_CONFIG.apiBaseUrl && state.quota) {
+            return state.quota.freeLeft;
+        }
         return Math.max(0, APP_CONFIG.weeklyFreeQuota - getUsedCount());
     }
 
     function getTotalLeft() {
+        if (APP_CONFIG.apiBaseUrl && state.quota) {
+            return state.quota.totalLeft;
+        }
         return getFreeLeft() + getPaidCredits();
     }
 
     function getPaidCredits() {
+        if (APP_CONFIG.apiBaseUrl && state.quota) {
+            return state.quota.paidCredits;
+        }
         return Number(localStorage.getItem(accountStorageKey(`paidCredits:${getIsoWeekKey()}`)) || 0);
     }
 
@@ -341,10 +381,17 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.setItem(accountStorageKey(`paidCredits:${getIsoWeekKey()}`), String(getPaidCredits() + count));
     }
 
-    function consumeQuota(fileCount) {
+    async function consumeQuota(fileCount) {
+        if (APP_CONFIG.apiBaseUrl) {
+            const result = await apiPost("/quota/consume", { fileCount });
+            state.quota = result.quota;
+            return;
+        }
+
         const freeUsed = Math.min(getFreeLeft(), fileCount);
         const paidUsed = fileCount - freeUsed;
         setUsedCount(getUsedCount() + freeUsed);
+        setTotalUsedCount(getTotalUsedCount() + fileCount);
         if (paidUsed > 0) {
             localStorage.setItem(accountStorageKey(`paidCredits:${getIsoWeekKey()}`), String(Math.max(0, getPaidCredits() - paidUsed)));
         }
@@ -362,6 +409,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function accountStorageKey(name) {
         return `${STORAGE_PREFIX}:${state.user.id}:${name}`;
+    }
+
+    function applyLoggedInUser(user) {
+        state.user = {
+            id: user.id || `local-${createId()}`,
+            name: user.name || user.username || "账号用户",
+            demo: Boolean(user.demo || !APP_CONFIG.apiBaseUrl)
+        };
+        localStorage.setItem(`${STORAGE_PREFIX}:user`, JSON.stringify(state.user));
+        refreshUi();
     }
 });
 
@@ -545,10 +602,24 @@ async function apiPost(path, body) {
         credentials: "include",
         body: JSON.stringify(body)
     });
+    return readApiResponse(response);
+}
+
+async function apiGet(path) {
+    const response = await fetch(`${trimSlash(APP_CONFIG.apiBaseUrl)}${path}`, {
+        method: "GET",
+        credentials: "include"
+    });
+    return readApiResponse(response);
+}
+
+async function readApiResponse(response) {
+    const text = await response.text();
+    const payload = text ? JSON.parse(text) : {};
     if (!response.ok) {
-        throw new Error(`接口返回 ${response.status}`);
+        throw new Error(payload.error || `接口返回 ${response.status}`);
     }
-    return response.json();
+    return payload;
 }
 
 window.JSON2MD = {

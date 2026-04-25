@@ -8,6 +8,7 @@
     <meta name="keywords" content="JSON Markdown 转换器, Codex rollout, Claude Exporter, 在线工具, JSONL 转 Markdown">
     <meta name="author" content="鲸鱼 convert">
     <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://thomasrios970-hue.github.io/json_to_markdown_commercial/">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -26,11 +27,10 @@
         <section class="panel account-panel" aria-labelledby="accountTitle">
             <div>
                 <h2 id="accountTitle">账号</h2>
-                <p id="accountState" class="muted">请先登录后转换</p>
+                <p id="accountState" class="muted">请登录后转换</p>
             </div>
-            <div class="login-actions">
-                <button class="provider-btn" type="button" data-provider="qq">QQ 登录</button>
-                <button class="provider-btn wechat" type="button" data-provider="wechat">微信登录</button>
+            <div class="account-actions">
+                <a id="authLink" class="primary-link" href="auth.html">登录 / 注册</a>
                 <button id="logoutBtn" class="ghost-btn" type="button" hidden>退出</button>
             </div>
         </section>
@@ -83,17 +83,13 @@
                 <span>本周已用</span>
                 <strong id="usedCount">0</strong>
             </div>
-            <div class="stat">
-                <span>充值次数</span>
-                <strong id="paidCredits">0</strong>
-            </div>
         </section>
 
         <section class="panel recharge-panel" aria-labelledby="rechargeTitle">
             <div class="section-head">
                 <div>
                     <h2 id="rechargeTitle">充值</h2>
-                    <p class="muted">充值次数会加入本周剩余次数</p>
+                    <p class="muted">充值后会加入本周剩余次数</p>
                 </div>
                 <div class="recharge-actions">
                     <label for="rechargeCount">次数</label>
