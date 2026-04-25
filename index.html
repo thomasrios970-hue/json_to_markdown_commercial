@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鲸鱼 convert - JSON 转 Markdown</title>
+    <meta name="description" content="鲸鱼 convert 是 JSON 到 Markdown 在线转换工具，支持 Codex rollout JSONL、Claude Exporter JSON、通用消息数组 JSON。每周免费 5 次，支持按次充值。">
+    <meta name="keywords" content="JSON Markdown 转换器, Codex rollout, Claude Exporter, 在线工具, JSONL 转 Markdown">
+    <meta name="author" content="鲸鱼 convert">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://thomasrios970-hue.github.io/json_to_markdown_commercial/">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="app-shell">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">Whale Convert</p>
+                <h1>鲸鱼 convert</h1>
+            </div>
+            <div class="price-badge">
+                <span>本周剩余次数：<strong id="badgeLeft">5</strong></span>
+                <small>每周一刷新</small>
+            </div>
+        </header>
+
+        <section class="panel account-panel" aria-labelledby="accountTitle">
+            <div>
+                <h2 id="accountTitle">账号</h2>
+                <p id="accountState" class="muted">请登录后转换</p>
+            </div>
+            <div class="account-actions">
+                <a id="authLink" class="primary-link" href="auth.html">登录 / 注册</a>
+                <button id="logoutBtn" class="ghost-btn" type="button" hidden>退出</button>
+            </div>
+        </section>
+
+        <section class="panel converter-panel" aria-labelledby="converterTitle">
+            <div class="section-head">
+                <div>
+                    <h2 id="converterTitle">转换</h2>
+                    <p class="muted">支持 .json 和 .jsonl，可一次选择多个文件</p>
+                </div>
+                <button id="convertBtn" type="button">转换并下载</button>
+            </div>
+
+            <div class="converter-workspace">
+                <div class="converter-input">
+                    <label class="dropzone" for="fileInput">
+                        <input type="file" id="fileInput" accept=".json,.jsonl,application/json" multiple>
+                        <span id="fileHint">选择 JSON / JSONL 文件</span>
+                    </label>
+
+                    <details class="format-list" open>
+                        <summary>已支持格式</summary>
+                        <ul>
+                            <li>Codex rollout JSONL</li>
+                            <li>Claude Exporter JSON</li>
+                            <li>OpenAI / Claude 风格 messages JSON</li>
+                            <li>简单消息数组 JSON</li>
+                        </ul>
+                    </details>
+                </div>
+
+                <aside class="preview-pane" aria-label="Markdown 预览">
+                    <div class="preview-head">
+                        <h3>Markdown 预览</h3>
+                        <span id="previewFilename">未选择文件</span>
+                    </div>
+                    <pre id="previewContent" class="markdown-preview">选择文件后，这里会显示可滑动的 Markdown 预览。</pre>
+                </aside>
+            </div>
+
+            <div id="status" class="status" role="status" aria-live="polite"></div>
+        </section>
+
+        <section class="quota-grid" aria-label="额度">
+            <div class="stat">
+                <span>本周剩余次数</span>
+                <strong id="freeLeft">5</strong>
+            </div>
+            <div class="stat">
+                <span>本周已用</span>
+                <strong id="usedCount">0</strong>
+            </div>
+        </section>
+
+        <section class="panel recharge-panel" aria-labelledby="rechargeTitle">
+            <div class="section-head">
+                <div>
+                    <h2 id="rechargeTitle">充值</h2>
+                    <p class="muted">充值后会加入本周剩余次数</p>
+                </div>
+                <div class="recharge-actions">
+                    <label for="rechargeCount">次数</label>
+                    <input id="rechargeCount" type="number" min="1" step="1" value="1">
+                    <span id="rechargeAmount">0.20 元</span>
+                    <button id="rechargeBtn" type="button">充值</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="paymentSection" class="panel payment-panel" hidden aria-labelledby="paymentTitle">
+            <div>
+                <p class="eyebrow">Payment</p>
+                <h2 id="paymentTitle">扫码付款</h2>
+                <p id="paymentCopy" class="muted"></p>
+            </div>
+            <div class="payment-body">
+                <img id="qrCode" src="payment_qr.svg" alt="付款二维码">
+                <div class="payment-actions">
+                    <div class="amount-line">
+                        <span>应付</span>
+                        <strong id="paymentAmount">0.20 元</strong>
+                    </div>
+                    <input id="paymentNote" type="text" inputmode="text" placeholder="支付备注或订单号">
+                    <button id="confirmPaymentBtn" type="button">我已支付</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

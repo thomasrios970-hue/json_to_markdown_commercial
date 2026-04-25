@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 / 注册 - 鲸鱼 convert</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="auth-page">
+    <main class="auth-shell">
+        <section class="auth-brand" aria-label="鲸鱼 convert">
+            <a class="back-link" href="index.html">返回转换工具</a>
+            <p class="eyebrow">Whale Convert</p>
+            <h1>鲸鱼 convert</h1>
+            <p>登录后可使用每周免费额度、查看预览并转换 Markdown 文件。</p>
+        </section>
+
+        <section class="auth-card" aria-labelledby="authTitle">
+            <div class="auth-tabs" role="tablist" aria-label="账号操作">
+                <button id="loginTab" class="active" type="button">登录</button>
+                <button id="registerTab" type="button">注册</button>
+            </div>
+
+            <h2 id="authTitle">登录账号</h2>
+            <p id="authHint" class="muted">输入账号和密码继续使用。</p>
+
+            <form id="authForm" class="auth-form">
+                <label for="authUsername">账号</label>
+                <input id="authUsername" name="username" type="text" autocomplete="username" placeholder="3-32 个字符">
+
+                <label for="authPassword">密码</label>
+                <input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="至少 6 位">
+
+                <button id="authSubmit" type="submit">登录</button>
+            </form>
+
+            <p id="authStatus" class="auth-status" role="status" aria-live="polite"></p>
+        </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="auth.js"></script>
+</body>
+</html>
